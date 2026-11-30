@@ -3,30 +3,67 @@ from typing import Optional, Tuple, Type, Union
 
 import paddle
 import paddle.nn as nn
-import paddle.nn.functional as F
 
 from ....utils.save_load import load_dygraph_pretrain
 
 MODEL_URLS = {
-    "efficientvit_b0": "",
-    "efficientvit_b1": "",
-    "efficientvit_b2": "",
-    "efficientvit_b3": "",
-    "efficientvit_l1": "",
-    "efficientvit_l2": "",
-    "efficientvit_l3": "",
+    # EfficientViT-B0 (only 224 resolution available)
+    "efficientvit_b0":
+    "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_pretrained_model/efficientvit_b0.r224_in1k.pdparams",
+    # EfficientViT-B1
+    "efficientvit_b1":
+    "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_pretrained_model/efficientvit_b1.r224_in1k.pdparams",
+    "efficientvit_b1_r256":
+    "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_pretrained_model/efficientvit_b1.r256_in1k.pdparams",
+    "efficientvit_b1_r288":
+    "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_pretrained_model/efficientvit_b1.r288_in1k.pdparams",
+    # EfficientViT-B2
+    "efficientvit_b2":
+    "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_pretrained_model/efficientvit_b2.r224_in1k.pdparams",
+    "efficientvit_b2_r256":
+    "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_pretrained_model/efficientvit_b2.r256_in1k.pdparams",
+    "efficientvit_b2_r288":
+    "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_pretrained_model/efficientvit_b2.r288_in1k.pdparams",
+    # EfficientViT-B3
+    "efficientvit_b3":
+    "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_pretrained_model/efficientvit_b3.r224_in1k.pdparams",
+    "efficientvit_b3_r256":
+    "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_pretrained_model/efficientvit_b3.r256_in1k.pdparams",
+    "efficientvit_b3_r288":
+    "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_pretrained_model/efficientvit_b3.r288_in1k.pdparams",
+    # EfficientViT-L1 (only 224 resolution available)
+    "efficientvit_l1":
+    "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_pretrained_model/efficientvit_l1.r224_in1k.pdparams",
+    # EfficientViT-L2
+    "efficientvit_l2":
+    "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_pretrained_model/efficientvit_l2.r224_in1k.pdparams",
+    "efficientvit_l2_r256":
+    "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_pretrained_model/efficientvit_l2.r256_in1k.pdparams",
+    "efficientvit_l2_r288":
+    "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_pretrained_model/efficientvit_l2.r288_in1k.pdparams",
+    "efficientvit_l2_r384":
+    "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_pretrained_model/efficientvit_l2.r384_in1k.pdparams",
+    # EfficientViT-L3
+    "efficientvit_l3":
+    "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_pretrained_model/efficientvit_l3.r224_in1k.pdparams",
+    "efficientvit_l3_r256":
+    "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_pretrained_model/efficientvit_l3.r256_in1k.pdparams",
+    "efficientvit_l3_r320":
+    "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_pretrained_model/efficientvit_l3.r320_in1k.pdparams",
+    "efficientvit_l3_r384":
+    "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_pretrained_model/efficientvit_l3.r384_in1k.pdparams",
 }
 
 __all__ = [
-    'EfficientVit',
-    'EfficientVitLarge',
-    'efficientvit_b0',
-    'efficientvit_b1',
-    'efficientvit_b2',
-    'efficientvit_b3',
-    'efficientvit_l1',
-    'efficientvit_l2',
-    'efficientvit_l3',
+    "EfficientVit",
+    "EfficientVitLarge",
+    "Efficientvit_B0",
+    "Efficientvit_B1",
+    "Efficientvit_B2",
+    "Efficientvit_B3",
+    "Efficientvit_L1",
+    "Efficientvit_L2",
+    "Efficientvit_L3",
 ]
 
 
@@ -36,14 +73,18 @@ def val2list(x: Union[list, tuple, any], repeat_time: int = 1) -> list:
     return [x for _ in range(repeat_time)]
 
 
-def val2tuple(x: Union[list, tuple, any], min_len: int = 1, idx_repeat: int = -1) -> tuple:
+def val2tuple(
+    x: Union[list, tuple, any], min_len: int = 1, idx_repeat: int = -1
+) -> tuple:
     x = val2list(x)
     if len(x) > 0:
         x[idx_repeat:idx_repeat] = [x[idx_repeat] for _ in range(min_len - len(x))]
     return tuple(x)
 
 
-def get_same_padding(kernel_size: Union[int, Tuple[int, ...]]) -> Union[int, Tuple[int, ...]]:
+def get_same_padding(
+    kernel_size: Union[int, Tuple[int, ...]]
+) -> Union[int, Tuple[int, ...]]:
     if isinstance(kernel_size, tuple):
         return tuple([get_same_padding(ks) for ks in kernel_size])
     else:
@@ -61,7 +102,7 @@ class ConvNormAct(nn.Layer):
         dilation: int = 1,
         groups: int = 1,
         bias: bool = False,
-        dropout: float = 0.,
+        dropout: float = 0.0,
         norm_layer: Optional[Type[nn.Layer]] = nn.BatchNorm2D,
         act_layer: Optional[Type[nn.Layer]] = nn.ReLU,
     ):
@@ -80,7 +121,7 @@ class ConvNormAct(nn.Layer):
         )
         self.norm = norm_layer(out_channels) if norm_layer else nn.Identity()
         self.act = act_layer() if act_layer is not None else nn.Identity()
-    
+
     def forward(self, x):
         x = self.dropout(x)
         x = self.conv(x)
@@ -97,8 +138,13 @@ class DSConv(nn.Layer):
         kernel_size: int = 3,
         stride: int = 1,
         use_bias: Union[bool, Tuple[bool, bool]] = False,
-        norm_layer: Union[Type[nn.Layer], Tuple[Optional[Type[nn.Layer]], ...]] = nn.BatchNorm2D,
-        act_layer: Union[Type[nn.Layer], Tuple[Optional[Type[nn.Layer]], ...]] = (nn.ReLU6, None),
+        norm_layer: Union[
+            Type[nn.Layer], Tuple[Optional[Type[nn.Layer]], ...]
+        ] = nn.BatchNorm2D,
+        act_layer: Union[Type[nn.Layer], Tuple[Optional[Type[nn.Layer]], ...]] = (
+            nn.ReLU6,
+            None,
+        ),
     ):
         super().__init__()
         use_bias = val2tuple(use_bias, 2)
@@ -122,7 +168,7 @@ class DSConv(nn.Layer):
             act_layer=act_layer[1],
             bias=use_bias[1],
         )
-    
+
     def forward(self, x):
         x = self.depth_conv(x)
         x = self.point_conv(x)
@@ -139,8 +185,13 @@ class ConvBlock(nn.Layer):
         mid_channels: Optional[int] = None,
         expand_ratio: float = 1,
         use_bias: Union[bool, Tuple[bool, bool]] = False,
-        norm_layer: Union[Type[nn.Layer], Tuple[Optional[Type[nn.Layer]], ...]] = nn.BatchNorm2D,
-        act_layer: Union[Type[nn.Layer], Tuple[Optional[Type[nn.Layer]], ...]] = (nn.ReLU6, None),
+        norm_layer: Union[
+            Type[nn.Layer], Tuple[Optional[Type[nn.Layer]], ...]
+        ] = nn.BatchNorm2D,
+        act_layer: Union[Type[nn.Layer], Tuple[Optional[Type[nn.Layer]], ...]] = (
+            nn.ReLU6,
+            None,
+        ),
     ):
         super().__init__()
         use_bias = val2tuple(use_bias, 2)
@@ -165,7 +216,7 @@ class ConvBlock(nn.Layer):
             act_layer=act_layer[1],
             bias=use_bias[1],
         )
-    
+
     def forward(self, x):
         x = self.conv1(x)
         x = self.conv2(x)
@@ -182,8 +233,14 @@ class MBConv(nn.Layer):
         mid_channels: Optional[int] = None,
         expand_ratio: float = 6,
         use_bias: Union[bool, Tuple[bool, ...]] = False,
-        norm_layer: Union[Type[nn.Layer], Tuple[Optional[Type[nn.Layer]], ...]] = nn.BatchNorm2D,
-        act_layer: Union[Type[nn.Layer], Tuple[Optional[Type[nn.Layer]], ...]] = (nn.ReLU6, nn.ReLU6, None),
+        norm_layer: Union[
+            Type[nn.Layer], Tuple[Optional[Type[nn.Layer]], ...]
+        ] = nn.BatchNorm2D,
+        act_layer: Union[Type[nn.Layer], Tuple[Optional[Type[nn.Layer]], ...]] = (
+            nn.ReLU6,
+            nn.ReLU6,
+            None,
+        ),
     ):
         super().__init__()
         use_bias = val2tuple(use_bias, 3)
@@ -217,7 +274,7 @@ class MBConv(nn.Layer):
             act_layer=act_layer[2],
             bias=use_bias[2],
         )
-    
+
     def forward(self, x):
         x = self.inverted_conv(x)
         x = self.depth_conv(x)
@@ -236,8 +293,13 @@ class FusedMBConv(nn.Layer):
         expand_ratio: float = 6,
         groups: int = 1,
         use_bias: Union[bool, Tuple[bool, ...]] = False,
-        norm_layer: Union[Type[nn.Layer], Tuple[Optional[Type[nn.Layer]], ...]] = nn.BatchNorm2D,
-        act_layer: Union[Type[nn.Layer], Tuple[Optional[Type[nn.Layer]], ...]] = (nn.ReLU6, None),
+        norm_layer: Union[
+            Type[nn.Layer], Tuple[Optional[Type[nn.Layer]], ...]
+        ] = nn.BatchNorm2D,
+        act_layer: Union[Type[nn.Layer], Tuple[Optional[Type[nn.Layer]], ...]] = (
+            nn.ReLU6,
+            None,
+        ),
     ):
         super().__init__()
         use_bias = val2tuple(use_bias, 2)
@@ -262,7 +324,7 @@ class FusedMBConv(nn.Layer):
             act_layer=act_layer[1],
             bias=use_bias[1],
         )
-    
+
     def forward(self, x):
         x = self.spatial_conv(x)
         x = self.point_conv(x)
@@ -280,7 +342,7 @@ class ResidualBlock(nn.Layer):
         self.pre_norm = pre_norm if pre_norm is not None else nn.Identity()
         self.main = main
         self.shortcut = shortcut
-    
+
     def forward(self, x):
         res = self.main(self.pre_norm(x))
         if self.shortcut is not None:
@@ -351,14 +413,20 @@ class LiteMLA(nn.Layer):
         heads_ratio: float = 1.0,
         dim: int = 8,
         use_bias: Union[bool, Tuple[bool, ...]] = False,
-        norm_layer: Union[Type[nn.Layer], Tuple[Optional[Type[nn.Layer]], ...]] = (None, nn.BatchNorm2D),
-        act_layer: Union[Type[nn.Layer], Tuple[Optional[Type[nn.Layer]], ...]] = (None, None),
+        norm_layer: Union[Type[nn.Layer], Tuple[Optional[Type[nn.Layer]], ...]] = (
+            None,
+            nn.BatchNorm2D,
+        ),
+        act_layer: Union[Type[nn.Layer], Tuple[Optional[Type[nn.Layer]], ...]] = (
+            None,
+            None,
+        ),
         kernel_func: Type[nn.Layer] = nn.ReLU,
         scales: Tuple[int, ...] = (5,),
         eps: float = 1e-5,
     ):
         super().__init__()
-        self.eps = paddle.to_tensor(eps, dtype='float32')
+        self.eps = paddle.to_tensor(eps, dtype="float32")
         heads = heads or int(in_channels // dim * heads_ratio)
         total_dim = heads * dim
         use_bias = val2tuple(use_bias, 2)
@@ -394,7 +462,7 @@ class LiteMLA(nn.Layer):
                         3 * total_dim,
                         1,
                         groups=3 * heads,
-                        bias_attr=use_bias[0]
+                        bias_attr=use_bias[0],
                     ),
                 )
             )
@@ -410,7 +478,7 @@ class LiteMLA(nn.Layer):
 
     def _attn(self, q, k, v):
         dtype = v.dtype
-        q, k, v = q.astype('float32'), k.astype('float32'), v.astype('float32')
+        q, k, v = q.astype("float32"), k.astype("float32"), v.astype("float32")
         kt = k.transpose([0, 1, 3, 2])
         kv = kt @ v
         out = q @ kv
@@ -426,7 +494,9 @@ class LiteMLA(nn.Layer):
         multi_scale_qkv = paddle.concat(multi_scale_qkv, axis=1)
         num_heads = self.heads * (1 + self.num_scales)
         HW = H * W
-        multi_scale_qkv = paddle.reshape(multi_scale_qkv, [B, num_heads, 3 * self.dim, HW])
+        multi_scale_qkv = paddle.reshape(
+            multi_scale_qkv, [B, num_heads, 3 * self.dim, HW]
+        )
         multi_scale_qkv = paddle.transpose(multi_scale_qkv, [0, 1, 3, 2])
         q, k, v = paddle.split(multi_scale_qkv, 3, axis=-1)
         q = self.kernel_func(q)
@@ -473,7 +543,7 @@ class EfficientVitBlock(nn.Layer):
             ),
             nn.Identity(),
         )
-    
+
     def forward(self, x):
         x = self.context_module(x)
         x = self.local_module(x)
@@ -488,12 +558,12 @@ class Stem(nn.Sequential):
         depth: int,
         norm_layer: Type[nn.Layer],
         act_layer: Type[nn.Layer],
-        block_type: str = 'default',
+        block_type: str = "default",
     ):
         super().__init__()
         self.stride = 2
         self.add_sublayer(
-            'in_conv',
+            "in_conv",
             ConvNormAct(
                 in_chs,
                 out_chs,
@@ -501,12 +571,12 @@ class Stem(nn.Sequential):
                 stride=2,
                 norm_layer=norm_layer,
                 act_layer=act_layer,
-            )
+            ),
         )
         stem_block = 0
         for _ in range(depth):
             self.add_sublayer(
-                f'res{stem_block}', 
+                f"res{stem_block}",
                 ResidualBlock(
                     build_local_block(
                         in_channels=out_chs,
@@ -518,7 +588,7 @@ class Stem(nn.Sequential):
                         block_type=block_type,
                     ),
                     nn.Identity(),
-                )
+                ),
             )
             stem_block += 1
 
@@ -536,18 +606,20 @@ class EfficientVitStage(nn.Layer):
         vit_stage: bool = False,
     ):
         super().__init__()
-        blocks = [ResidualBlock(
-            build_local_block(
-                in_channels=in_chs,
-                out_channels=out_chs,
-                stride=2,
-                expand_ratio=expand_ratio,
-                norm_layer=norm_layer,
-                act_layer=act_layer,
-                fewer_norm=vit_stage,
-            ),
-            None,
-        )]
+        blocks = [
+            ResidualBlock(
+                build_local_block(
+                    in_channels=in_chs,
+                    out_channels=out_chs,
+                    stride=2,
+                    expand_ratio=expand_ratio,
+                    norm_layer=norm_layer,
+                    act_layer=act_layer,
+                    fewer_norm=vit_stage,
+                ),
+                None,
+            )
+        ]
         in_chs = out_chs
         if vit_stage:
             for _ in range(depth):
@@ -562,19 +634,21 @@ class EfficientVitStage(nn.Layer):
                 )
         else:
             for i in range(1, depth):
-                blocks.append(ResidualBlock(
-                    build_local_block(
-                        in_channels=in_chs,
-                        out_channels=out_chs,
-                        stride=1,
-                        expand_ratio=expand_ratio,
-                        norm_layer=norm_layer,
-                        act_layer=act_layer,
-                    ),
-                    nn.Identity(),
-                ))
+                blocks.append(
+                    ResidualBlock(
+                        build_local_block(
+                            in_channels=in_chs,
+                            out_channels=out_chs,
+                            stride=1,
+                            expand_ratio=expand_ratio,
+                            norm_layer=norm_layer,
+                            act_layer=act_layer,
+                        ),
+                        nn.Identity(),
+                    )
+                )
         self.blocks = nn.Sequential(*blocks)
-    
+
     def forward(self, x):
         return self.blocks(x)
 
@@ -592,19 +666,21 @@ class EfficientVitLargeStage(nn.Layer):
         fewer_norm: bool = False,
     ):
         super().__init__()
-        blocks = [ResidualBlock(
-            build_local_block(
-                in_channels=in_chs,
-                out_channels=out_chs,
-                stride=2,
-                expand_ratio=24 if vit_stage else 16,
-                norm_layer=norm_layer,
-                act_layer=act_layer,
-                fewer_norm=vit_stage or fewer_norm,
-                block_type='default' if fewer_norm else 'fused',
-            ),
-            None,
-        )]
+        blocks = [
+            ResidualBlock(
+                build_local_block(
+                    in_channels=in_chs,
+                    out_channels=out_chs,
+                    stride=2,
+                    expand_ratio=24 if vit_stage else 16,
+                    norm_layer=norm_layer,
+                    act_layer=act_layer,
+                    fewer_norm=vit_stage or fewer_norm,
+                    block_type="default" if fewer_norm else "fused",
+                ),
+                None,
+            )
+        ]
         in_chs = out_chs
         if vit_stage:
             for _ in range(depth):
@@ -619,46 +695,44 @@ class EfficientVitLargeStage(nn.Layer):
                 )
         else:
             for i in range(depth):
-                blocks.append(ResidualBlock(
-                    build_local_block(
-                        in_channels=in_chs,
-                        out_channels=out_chs,
-                        stride=1,
-                        expand_ratio=4,
-                        norm_layer=norm_layer,
-                        act_layer=act_layer,
-                        fewer_norm=fewer_norm,
-                        block_type='default' if fewer_norm else 'fused',
-                    ),
-                    nn.Identity(),
-                ))
+                blocks.append(
+                    ResidualBlock(
+                        build_local_block(
+                            in_channels=in_chs,
+                            out_channels=out_chs,
+                            stride=1,
+                            expand_ratio=4,
+                            norm_layer=norm_layer,
+                            act_layer=act_layer,
+                            fewer_norm=fewer_norm,
+                            block_type="default" if fewer_norm else "fused",
+                        ),
+                        nn.Identity(),
+                    )
+                )
         self.blocks = nn.Sequential(*blocks)
-    
+
     def forward(self, x):
         return self.blocks(x)
 
 
 class ClassifierHead(nn.Layer):
     def __init__(
-            self,
-            in_channels: int,
-            widths: Tuple[int, int],
-            num_classes: int = 1000,
-            dropout: float = 0.,
-            norm_layer: type = nn.BatchNorm2D,
-            act_layer: type = nn.Hardswish,
-            pool_type: str = 'avg',
-            norm_eps: float = 1e-5,
+        self,
+        in_channels: int,
+        widths: Tuple[int, int],
+        num_classes: int = 1000,
+        dropout: float = 0.0,
+        norm_layer: type = nn.BatchNorm2D,
+        act_layer: type = nn.Hardswish,
+        pool_type: str = "avg",
+        norm_eps: float = 1e-5,
     ):
         super().__init__()
         self.widths = widths
         self.num_features = widths[-1]
         self.in_conv = ConvNormAct(
-            in_channels,
-            widths[0],
-            1,
-            norm_layer=norm_layer,
-            act_layer=act_layer
+            in_channels, widths[0], 1, norm_layer=norm_layer, act_layer=act_layer
         )
         self.global_pool = nn.AdaptiveAvgPool2D(output_size=1)
         self.classifier = nn.Sequential(
@@ -666,7 +740,9 @@ class ClassifierHead(nn.Layer):
             nn.LayerNorm(widths[1], epsilon=norm_eps),
             act_layer() if act_layer is not None else nn.Identity(),
             nn.Dropout(dropout) if dropout > 0 else nn.Identity(),
-            nn.Linear(widths[1], num_classes, bias_attr=True) if num_classes > 0 else nn.Identity(),
+            nn.Linear(widths[1], num_classes, bias_attr=True)
+            if num_classes > 0
+            else nn.Identity(),
         )
 
     def forward(self, x, pre_logits: bool = False):
@@ -683,29 +759,23 @@ class ClassifierHead(nn.Layer):
 
 class EfficientVit(nn.Layer):
     def __init__(
-            self,
-            in_chans: int = 3,
-            widths: Tuple[int, ...] = (),
-            depths: Tuple[int, ...] = (),
-            head_dim: int = 32,
-            expand_ratio: float = 4,
-            norm_layer: type = nn.BatchNorm2D,
-            act_layer: type = nn.Hardswish,
-            global_pool: str = 'avg',
-            head_widths: Tuple[int, ...] = (),
-            drop_rate: float = 0.0,
-            num_classes: int = 1000,
+        self,
+        in_chans: int = 3,
+        widths: Tuple[int, ...] = (),
+        depths: Tuple[int, ...] = (),
+        head_dim: int = 32,
+        expand_ratio: float = 4,
+        norm_layer: type = nn.BatchNorm2D,
+        act_layer: type = nn.Hardswish,
+        global_pool: str = "avg",
+        head_widths: Tuple[int, ...] = (),
+        drop_rate: float = 0.0,
+        num_classes: int = 1000,
     ):
         super().__init__()
         self.global_pool = global_pool
         self.num_classes = num_classes
-        self.stem = Stem(
-            in_chans,
-            widths[0],
-            depths[0],
-            norm_layer,
-            act_layer
-        )
+        self.stem = Stem(in_chans, widths[0], depths[0], norm_layer, act_layer)
         stages = []
         in_channels = widths[0]
         for i, (w, d) in enumerate(zip(widths[1:], depths[1:])):
@@ -749,36 +819,33 @@ class EfficientVit(nn.Layer):
 
 class EfficientVitLarge(nn.Layer):
     def __init__(
-            self,
-            in_chans: int = 3,
-            widths: Tuple[int, ...] = (),
-            depths: Tuple[int, ...] = (),
-            head_dim: int = 32,
-            norm_layer: type = nn.BatchNorm2D,
-            act_layer: type = None,
-            global_pool: str = 'avg',
-            head_widths: Tuple[int, ...] = (),
-            drop_rate: float = 0.0,
-            num_classes: int = 1000,
-            norm_eps: float = 1e-7,
+        self,
+        in_chans: int = 3,
+        widths: Tuple[int, ...] = (),
+        depths: Tuple[int, ...] = (),
+        head_dim: int = 32,
+        norm_layer: type = nn.BatchNorm2D,
+        act_layer: type = None,
+        global_pool: str = "avg",
+        head_widths: Tuple[int, ...] = (),
+        drop_rate: float = 0.0,
+        num_classes: int = 1000,
+        norm_eps: float = 1e-7,
     ):
         super().__init__()
         self.global_pool = global_pool
         self.num_classes = num_classes
         self.norm_eps = norm_eps
         if act_layer is None:
+
             class CorrectGELU(nn.Layer):
                 def forward(self, x):
                     return paddle.nn.functional.gelu(x, approximate=True)
+
             act_layer = CorrectGELU
         norm_layer = partial(norm_layer, epsilon=self.norm_eps)
         self.stem = Stem(
-            in_chans,
-            widths[0],
-            depths[0],
-            norm_layer,
-            act_layer,
-            block_type='large'
+            in_chans, widths[0], depths[0], norm_layer, act_layer, block_type="large"
         )
         stages = []
         in_channels = widths[0]
@@ -836,113 +903,163 @@ def _load_pretrained(pretrained, model, model_url, use_ssld=False):
         )
 
 
-def efficientvit_b0(pretrained=False, use_ssld=False, **kwargs):
-    if 'class_num' in kwargs:
-        kwargs['num_classes'] = kwargs.pop('class_num')
+def Efficientvit_B0(pretrained=False, use_ssld=False, img_size=224, **kwargs):
+    if "class_num" in kwargs:
+        kwargs["num_classes"] = kwargs.pop("class_num")
     model_args = dict(
         widths=(8, 16, 32, 64, 128),
         depths=(1, 2, 2, 2, 2),
         head_dim=16,
-        head_widths=(1024, 1280)
+        head_widths=(1024, 1280),
     )
     model_args.update(kwargs)
     model = EfficientVit(**model_args)
+    # Only 224 resolution available for B0
+    model_url = MODEL_URLS["efficientvit_b0"]
     _load_pretrained(
-        pretrained, model, MODEL_URLS["efficientvit_b0"], use_ssld=use_ssld)
+        pretrained, model, model_url, use_ssld=use_ssld
+    )
     return model
 
 
-def efficientvit_b1(pretrained=False, use_ssld=False, **kwargs):
-    if 'class_num' in kwargs:
-        kwargs['num_classes'] = kwargs.pop('class_num')
+def Efficientvit_B1(pretrained=False, use_ssld=False, img_size=224, **kwargs):
+    if "class_num" in kwargs:
+        kwargs["num_classes"] = kwargs.pop("class_num")
     model_args = dict(
         widths=(16, 32, 64, 128, 256),
         depths=(1, 2, 3, 3, 4),
         head_dim=16,
-        head_widths=(1536, 1600)
+        head_widths=(1536, 1600),
     )
     model_args.update(kwargs)
     model = EfficientVit(**model_args)
+    # Select model URL based on image size
+    if img_size == 256:
+        model_url = MODEL_URLS["efficientvit_b1_r256"]
+    elif img_size == 288:
+        model_url = MODEL_URLS["efficientvit_b1_r288"]
+    else:
+        model_url = MODEL_URLS["efficientvit_b1"]
     _load_pretrained(
-        pretrained, model, MODEL_URLS["efficientvit_b1"], use_ssld=use_ssld)
+        pretrained, model, model_url, use_ssld=use_ssld
+    )
     return model
 
 
-def efficientvit_b2(pretrained=False, use_ssld=False, **kwargs):
-    if 'class_num' in kwargs:
-        kwargs['num_classes'] = kwargs.pop('class_num')
+def Efficientvit_B2(pretrained=False, use_ssld=False, img_size=224, **kwargs):
+    if "class_num" in kwargs:
+        kwargs["num_classes"] = kwargs.pop("class_num")
     model_args = dict(
         widths=(24, 48, 96, 192, 384),
         depths=(1, 3, 4, 4, 6),
         head_dim=32,
-        head_widths=(2304, 2560)
+        head_widths=(2304, 2560),
     )
     model_args.update(kwargs)
     model = EfficientVit(**model_args)
+    # Select model URL based on image size
+    if img_size == 256:
+        model_url = MODEL_URLS["efficientvit_b2_r256"]
+    elif img_size == 288:
+        model_url = MODEL_URLS["efficientvit_b2_r288"]
+    else:
+        model_url = MODEL_URLS["efficientvit_b2"]
     _load_pretrained(
-        pretrained, model, MODEL_URLS["efficientvit_b2"], use_ssld=use_ssld)
+        pretrained, model, model_url, use_ssld=use_ssld
+    )
     return model
 
 
-def efficientvit_b3(pretrained=False, use_ssld=False, **kwargs):
-    if 'class_num' in kwargs:
-        kwargs['num_classes'] = kwargs.pop('class_num')
+def Efficientvit_B3(pretrained=False, use_ssld=False, img_size=224, **kwargs):
+    if "class_num" in kwargs:
+        kwargs["num_classes"] = kwargs.pop("class_num")
     model_args = dict(
         widths=(32, 64, 128, 256, 512),
         depths=(1, 4, 6, 6, 9),
         head_dim=32,
-        head_widths=(2304, 2560)
+        head_widths=(2304, 2560),
     )
     model_args.update(kwargs)
     model = EfficientVit(**model_args)
+    # Select model URL based on image size
+    if img_size == 256:
+        model_url = MODEL_URLS["efficientvit_b3_r256"]
+    elif img_size == 288:
+        model_url = MODEL_URLS["efficientvit_b3_r288"]
+    else:
+        model_url = MODEL_URLS["efficientvit_b3"]
     _load_pretrained(
-        pretrained, model, MODEL_URLS["efficientvit_b3"], use_ssld=use_ssld)
+        pretrained, model, model_url, use_ssld=use_ssld
+    )
     return model
 
 
-def efficientvit_l1(pretrained=False, use_ssld=False, **kwargs):
-    if 'class_num' in kwargs:
-        kwargs['num_classes'] = kwargs.pop('class_num')
+def Efficientvit_L1(pretrained=False, use_ssld=False, img_size=224, **kwargs):
+    if "class_num" in kwargs:
+        kwargs["num_classes"] = kwargs.pop("class_num")
     model_args = dict(
         widths=(32, 64, 128, 256, 512),
         depths=(1, 1, 1, 6, 6),
         head_dim=32,
-        head_widths=(3072, 3200)
+        head_widths=(3072, 3200),
     )
     model_args.update(kwargs)
     model = EfficientVitLarge(**model_args)
+    # Only 224 resolution available for L1
+    model_url = MODEL_URLS["efficientvit_l1"]
     _load_pretrained(
-        pretrained, model, MODEL_URLS["efficientvit_l1"], use_ssld=use_ssld)
+        pretrained, model, model_url, use_ssld=use_ssld
+    )
     return model
 
 
-def efficientvit_l2(pretrained=False, use_ssld=False, **kwargs):
-    if 'class_num' in kwargs:
-        kwargs['num_classes'] = kwargs.pop('class_num')
+def Efficientvit_L2(pretrained=False, use_ssld=False, img_size=224, **kwargs):
+    if "class_num" in kwargs:
+        kwargs["num_classes"] = kwargs.pop("class_num")
     model_args = dict(
         widths=(32, 64, 128, 256, 512),
         depths=(1, 2, 2, 8, 8),
         head_dim=32,
-        head_widths=(3072, 3200)
+        head_widths=(3072, 3200),
     )
     model_args.update(kwargs)
     model = EfficientVitLarge(**model_args)
+    # Select model URL based on image size
+    if img_size == 256:
+        model_url = MODEL_URLS["efficientvit_l2_r256"]
+    elif img_size == 288:
+        model_url = MODEL_URLS["efficientvit_l2_r288"]
+    elif img_size == 384:
+        model_url = MODEL_URLS["efficientvit_l2_r384"]
+    else:
+        model_url = MODEL_URLS["efficientvit_l2"]
     _load_pretrained(
-        pretrained, model, MODEL_URLS["efficientvit_l2"], use_ssld=use_ssld)
+        pretrained, model, model_url, use_ssld=use_ssld
+    )
     return model
 
 
-def efficientvit_l3(pretrained=False, use_ssld=False, **kwargs):
-    if 'class_num' in kwargs:
-        kwargs['num_classes'] = kwargs.pop('class_num')
+def Efficientvit_L3(pretrained=False, use_ssld=False, img_size=224, **kwargs):
+    if "class_num" in kwargs:
+        kwargs["num_classes"] = kwargs.pop("class_num")
     model_args = dict(
         widths=(64, 128, 256, 512, 1024),
         depths=(1, 2, 2, 8, 8),
         head_dim=32,
-        head_widths=(6144, 6400)
+        head_widths=(6144, 6400),
     )
     model_args.update(kwargs)
     model = EfficientVitLarge(**model_args)
+    # Select model URL based on image size
+    if img_size == 256:
+        model_url = MODEL_URLS["efficientvit_l3_r256"]
+    elif img_size == 320:
+        model_url = MODEL_URLS["efficientvit_l3_r320"]
+    elif img_size == 384:
+        model_url = MODEL_URLS["efficientvit_l3_r384"]
+    else:
+        model_url = MODEL_URLS["efficientvit_l3"]
     _load_pretrained(
-        pretrained, model, MODEL_URLS["efficientvit_l3"], use_ssld=use_ssld)
+        pretrained, model, model_url, use_ssld=use_ssld
+    )
     return model
